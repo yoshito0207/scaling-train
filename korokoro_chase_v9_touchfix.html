@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ころころチェイス！ - ver.8</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;color:#fff;touch-action:manipulation;overscroll-behavior:none}
+button,select{touch-action:manipulation}
+#game{position:fixed;inset:0;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#overlay{touch-action:pan-y}
+#menu{touch-action:pan-y;overscroll-behavior:contain}
+select,option{ -webkit-user-select:none;user-select:none }
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:#10283dcc;border:1px solid #ffffff45;border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0004}
+#top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#title{font-weight:900;font-size:15px;letter-spacing:.04em}
+#stats{font-size:12px;color:#e1f5ff;margin-top:3px}
+#right{display:flex;gap:7px;pointer-events:auto}
+button,select{border:1px solid #ffffff55;background:#24506a;color:#fff;border-radius:12px;padding:9px 11px;font-size:13px;font-weight:800}
+button:active{transform:scale(.97)}
+#hint{position:absolute;top:83px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:#fff;text-shadow:0 2px 5px #000}
+#bottom{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+#joystick{width:116px;height:116px;border:2px solid #ffffff9c;border-radius:50%;background:#ffffff25;position:relative;pointer-events:auto;display:none;touch-action:none}
+#stick{width:42px;height:42px;border-radius:50%;background:#fff;border:2px solid #65b9d8;position:absolute;left:35px;top:35px;box-shadow:0 2px 10px #0005}
+#actions{display:flex;gap:8px;pointer-events:auto}
+#actions button{min-width:68px;min-height:48px}
+#overlay{position:fixed;inset:0;background:radial-gradient(circle at 15% 15%,#fff6b9 0,#fff0 30%),radial-gradient(circle at 90% 85%,#9de8ed 0,#9de8ed00 34%),linear-gradient(145deg,#6ed3e8 0%,#9ce6d2 48%,#d7f4a5 100%);display:flex;align-items:center;justify-content:center;padding:14px;z-index:5}
+#menu{position:relative;width:min(500px,100%);max-height:96vh;overflow:auto;background:linear-gradient(180deg,#fff 0%,#f4fbff 100%);color:#234052;border:4px solid #fff;border-radius:30px;padding:20px 22px 18px;box-shadow:0 18px 0 #399ab45c,0 28px 65px #14536b55}
+#menu:before{content:"";position:absolute;right:-18px;top:85px;width:82px;height:82px;border-radius:24px;background:#ffcf4d;transform:rotate(18deg);z-index:0;opacity:.8}
+#menu:after{content:"";position:absolute;left:-17px;bottom:105px;width:55px;height:55px;border-radius:50%;background:#ff8f78;opacity:.7}
+#menu>*{position:relative;z-index:1}
+.menu-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.game-chip{display:inline-flex;align-items:center;gap:6px;background:#e7f8ff;color:#2181a2;border-radius:999px;padding:6px 11px;font-size:10px;font-weight:900;letter-spacing:.08em}
+.menu-stars{font-size:19px;letter-spacing:3px;color:#ffbf36}
+.hero{background:linear-gradient(115deg,#ffcf55,#ff9b63);border-radius:22px;padding:15px 16px 13px;margin:7px 0 15px;box-shadow:inset 0 -4px 0 #e98c4c55;overflow:hidden}
+.hero-art{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hero-ball{font-size:54px;line-height:1;filter:drop-shadow(0 5px 2px #9d602955);transform:rotate(-13deg)}
+.hero-copy{min-width:0}
+h1{font-size:clamp(27px,7vw,36px);line-height:1.05;margin:0;color:#173e55;font-weight:1000;letter-spacing:-.04em;text-shadow:0 2px #ffffff70}
+#sub{color:#6a4c39;font-size:12px;font-weight:800;margin-top:7px}
+.menu-ribbon{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.menu-ribbon span{background:#ffffffb8;border:1px solid #fff;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:900;color:#75533a}
+.field{margin:11px 0}.field label{display:block;font-size:12px;color:#577487;font-weight:900;margin:0 0 6px 2px}
+.field select{width:100%;padding:13px 14px;background:#f0f8fc;color:#24465b;border:2px solid #d6eaf2;border-radius:14px;outline:none;box-shadow:0 3px 0 #d8e9ef;font-weight:800}
+.field select:focus{border-color:#5bc3d7}
+#start{width:100%;background:linear-gradient(180deg,#ff8b61,#f16d53);color:#fff;border:0;border-radius:16px;padding:15px;font-size:18px;margin-top:7px;box-shadow:0 6px 0 #c84d40,0 9px 16px #e8755555;text-shadow:0 1px #a33d34;letter-spacing:.04em}
+#start:active{transform:translateY(4px);box-shadow:0 2px 0 #c84d40}
+.small{font-size:10px;color:#78909d;line-height:1.55;margin-top:14px;background:#f0f7fa;border-radius:12px;padding:9px 11px}
+#message{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);font-size:28px;font-weight:900;text-shadow:0 3px 10px #000;display:none;text-align:center;white-space:nowrap}
+#message span{display:block;font-size:13px;margin-top:8px}
+@media(max-height:700px){#menu{padding:14px 18px 12px}.hero{padding:10px 14px;margin:5px 0 9px}.hero-ball{font-size:42px}.field{margin:8px 0}.small{margin-top:9px}}
+@media(min-width:700px){#menu{width:min(530px,100%);padding:24px 28px 20px}#joystick{display:block}#hint{top:auto;bottom:18px;left:50%;transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<script>
+document.addEventListener('selectstart', function(e){
+  if (!e.target.closest('input,textarea,[contenteditable="true"]')) e.preventDefault();
+});
+document.addEventListener('dblclick', function(e){ e.preventDefault(); }, {passive:false});
+</script>
+<div id="game"></div>
+<div id="hud">
+ <div id="top">
+  <div class="panel"><div id="title">ころころチェイス！</div><div id="stats">準備中…</div></div>
+  <div id="right"><button id="sound">音声 ON</button><button id="pause">一時停止</button><button id="menuBtn">メニュー</button></div>
+ </div>
+ <div id="hint">画面左側をドラッグ：移動 ／ 右側をドラッグ：視点</div>
+ <div id="message"></div>
+ <div id="bottom"><div id="joystick"><div id="stick"></div></div><div id="actions"><button id="jump">ジャンプ</button></div></div>
+</div>
+<div id="overlay">
+ <div id="menu">
+  <div class="menu-topline"><span class="game-chip">🎮 3D ACTION GAME</span><span class="menu-stars">★ ★ ★</span></div>
+  <div class="hero">
+   <div class="hero-art"><div class="hero-copy">
+    <h1>ころころ<br>チェイス！</h1>
+    <div id="sub">転がるボールを追いかけろ！</div>
+   </div><div class="hero-ball">🧀</div></div>
+   <div class="menu-ribbon"><span>🏃 追いかける</span><span>💥 ぶつかる</span><span>🏁 ゴールを目指せ</span></div>
+  </div>
+  <div class="field"><label>🌈 ステージを選ぼう</label><select id="stage"><option value="cheese">🧀 チーズ転がし祭り</option><option value="snow">❄️ 雪玉を追え！</option><option value="watermelon">🍉 海水浴場のスイカ</option><option value="golf">⛳ ゴルフボール・チャレンジ</option></select></div>
+  <div class="field" id="roleField"><label>🎭 チーズステージの役割</label><select id="role"><option value="chase">🏃 参加者としてチーズを追う</option><option value="escape">🧀 チーズを操作して逃げる</option></select></div>
+  <div class="field"><label>🕹️ 操作方法</label><select id="control"><option value="touch">スマホ：画面タッチ操作</option><option value="keys">PC：キーボード操作</option></select></div>
+  <button id="start">▶ ゲームスタート！</button>
+  <div class="small">スマホ：画面左側をドラッグして移動、右側をドラッグしてカメラ操作。左下のスティックも使えるよ。PC：WASD／矢印キーで移動、マウスドラッグで視点変更、スペースでジャンプ。<br>※ネット接続中は3D版、オフライン時は内蔵2D版で遊べるよ。どちらもこのHTMLファイルだけで起動できるよ。</div>
+ </div>
+</div>
+<script type="module">
+let THREE=null;
+try {
+  THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (e) {
+  THREE=null;
+}
+if (THREE) {
+const root=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8ec7e8);
+scene.fog=new THREE.Fog(0x8ec7e8,35,150);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf7ff,0x65734d,2.0));
+const sun=new THREE.DirectionalLight(0xfff1d4,2.2);sun.position.set(-12,24,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const mats={grass:mat(0x5f9b50),darkgrass:mat(0x427b43),snow:mat(0xe9f5ff),sand:mat(0xe8ce8c),road:mat(0x9a9a91),wood:mat(0x79533a),rock:mat(0x747d82),red:mat(0xd94d3f),blue:mat(0x3c83c8),white:mat(0xf5f5ee),gold:mat(0xe7bf4f)};
+let state={running:false,paused:false,stage:'cheese',role:'chase',sound:true,elapsed:0,dist:0,ended:false};
+let world=[],obstacles=[],decor=[],runner=null,ball=null,ballBody=null,playerBody=null,course=[],lastTime=0,rivals=[];
+const input={x:0,z:0,jump:false,camX:0,camY:0};
+let joyPointer=null,movePointer=null,lookPointer=null,lastLook={x:0,y:0},keys={};
+function addMesh(geo,material,x,y,z,opts={}){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=opts.shadow!==false;m.receiveShadow=true;scene.add(m);world.push(m);return m}
+function clearWorld(){for(const o of world)scene.remove(o);world=[];obstacles=[];decor=[];if(ball)scene.remove(ball);if(runner)scene.remove(runner);ball=runner=null}
+function terrainY(x,z){return -0.075*z + .28*Math.sin(z*.16+x*.11)+.13*Math.sin(z*.42-x*.25)}
+function makeTerrain(color,width=42,length=180){
+ const geo=new THREE.PlaneGeometry(width,length,36,100);geo.rotateX(-Math.PI/2);
+ const p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,terrainY(x,z-65));}
+ geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,mat(color));mesh.position.z=-65;mesh.receiveShadow=true;scene.add(mesh);world.push(mesh);
+}
+function makeTrack(color,width=10,length=180){
+ const geo=new THREE.PlaneGeometry(width,length,12,100);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,terrainY(x,z-65)+.035);}
+ geo.computeVertexNormals();const m=new THREE.Mesh(geo,mat(color));m.position.z=-65;scene.add(m);world.push(m);
+}
+function tree(x,z,scale=1){
+ const y=terrainY(x,z);addMesh(new THREE.CylinderGeometry(.16*scale,.25*scale,1.6*scale,7),mats.wood,x,y+.8*scale,z);
+ addMesh(new THREE.ConeGeometry(.9*scale,2.5*scale,7),mats.darkgrass,x,y+2.5*scale,z);
+}
+function rock(x,z,s=1){const m=addMesh(new THREE.DodecahedronGeometry(s,0),mats.rock,x,terrainY(x,z)+s*.65,z);m.rotation.set(Math.random(),Math.random(),Math.random());obstacles.push({mesh:m,x,z,r:s*.85,kind:'rock'});}
+function fence(z,x=0){
+ for(let side of [-1,1]){for(let i=0;i<8;i++){const zz=z-i*2.4,xx=side*8.5+x;addMesh(new THREE.BoxGeometry(.18,1.1,.18),mats.wood,xx,terrainY(xx,zz)+.55,zz);if(i%2===0)addMesh(new THREE.BoxGeometry(.2,.12,2.5),mats.white,xx,terrainY(xx,zz)+.85,zz);}}
+}
+function createRunner(){
+ const g=new THREE.Group();
+ const skin=mat(0xf0c5a3),shirt=mat(0x285b9a),pants=mat(0x26313b);
+ const sphere=(r,m)=>new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);
+ const nodes=[
+  {name:'pelvis',p:new THREE.Vector3(0,.78,0),r:.22},
+  {name:'chest',p:new THREE.Vector3(0,1.18,0),r:.25},
+  {name:'head',p:new THREE.Vector3(0,1.72,0),r:.22},
+  {name:'elbowL',p:new THREE.Vector3(-.42,1.1,0),r:.11},
+  {name:'handL',p:new THREE.Vector3(-.5,.82,0),r:.09},
+  {name:'elbowR',p:new THREE.Vector3(.42,1.1,0),r:.11},
+  {name:'handR',p:new THREE.Vector3(.5,.82,0),r:.09},
+  {name:'kneeL',p:new THREE.Vector3(-.18,.42,0),r:.12},
+  {name:'footL',p:new THREE.Vector3(-.18,.08,.08),r:.1},
+  {name:'kneeR',p:new THREE.Vector3(.18,.42,0),r:.12},
+  {name:'footR',p:new THREE.Vector3(.18,.08,.08),r:.1}
+ ];
+ const links=[
+  [0,1,.4,shirt],[1,2,.54,skin],[1,3,.45,shirt],[3,4,.3,skin],[1,5,.45,shirt],[5,6,.3,skin],
+  [0,7,.4,pants],[7,8,.36,pants],[0,9,.4,pants],[9,10,.36,pants]
+ ];
+ const spheres=[];
+ nodes.forEach((n,i)=>{const m=sphere(n.r,i===2||i===3||i===4||i===5||i===6?skin:(i===0||i===1?shirt:pants));m.castShadow=true;g.add(m);spheres.push(m);});
+ const segments=links.map(([a,b,len,material])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,1,8),material);m.castShadow=true;g.add(m);return {a,b,m,len};});
+ g.userData={nodes,links,spheres,segments,ragdoll:false,ragTime:0};
+ scene.add(g);return g;
+}
+function poseRunner(r,phase,fallen){
+ const n=r.userData.nodes;
+ if(fallen)return;
+ const swing=Math.sin(phase)*.28;
+ const pose=[
+  [0,.78,0],[0,1.18,0],[0,1.72,0],
+  [-.42,1.1+swing*.2,0],[-.5,.82+swing*.2,0],
+  [.42,1.1-swing*.2,0],[.5,.82-swing*.2,0],
+  [-.18,.42+swing,0],[-.18,.08+swing, .08],
+  [.18,.42-swing,0],[.18,.08-swing,.08]
+ ];
+ pose.forEach((v,i)=>n[i].p.set(v[0],v[1],v[2]));
+}
+function renderRunnerRig(r){
+ const u=r.userData;
+ u.nodes.forEach((n,i)=>u.spheres[i].position.copy(n.p));
+ for(const seg of u.segments){
+  const a=u.nodes[seg.a].p,b=u.nodes[seg.b].p,delta=new THREE.Vector3().subVectors(b,a);
+  seg.m.position.copy(a).add(b).multiplyScalar(.5);
+  seg.m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
+  seg.m.scale.y=Math.max(.01,delta.length());
+ }
+}
+function createBall(stage){
+ let geo,material;
+ if(stage==='cheese'){geo=new THREE.CylinderGeometry(.75,.75,.5,12);material=new THREE.MeshStandardMaterial({color:0xffc928,roughness:.5});}
+ else if(stage==='snow'){geo=new THREE.SphereGeometry(.68,18,14);material=mat(0xf4fbff,.25);}
+ else if(stage==='watermelon'){geo=new THREE.SphereGeometry(.72,18,14);material=new THREE.MeshStandardMaterial({color:0x258c43,roughness:.5});}
+ else {geo=new THREE.SphereGeometry(.34,18,14);material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25});}
+ const g=new THREE.Group();const core=new THREE.Mesh(geo,material);core.castShadow=true;core.receiveShadow=true;g.add(core);
+ if(stage==='cheese'){for(let i=0;i<7;i++){let h=new THREE.Mesh(new THREE.CircleGeometry(.1,12),mat(0xe6a91a));h.position.set((Math.random()-.5)*.8,.252,(Math.random()-.5)*.8);h.rotation.x=-Math.PI/2;g.add(h);}}
+ if(stage==='watermelon'){for(let i=0;i<9;i++){let stripe=new THREE.Mesh(new THREE.TorusGeometry(.705,.025,5,24),mat(0x145b2c));stripe.rotation.y=i*Math.PI/9;g.add(stripe);}}
+ scene.add(g);return g;
+}
+function obstacleBox(x,z,sx,sy,sz,color,kind='box'){
+ const m=addMesh(new THREE.BoxGeometry(sx,sy,sz),mat(color),x,terrainY(x,z)+sy/2,z);obstacles.push({mesh:m,x,z,r:Math.max(sx,sz)*.55,kind});return m;
+}
+function createRival(x,z,color,index){
+ const g=new THREE.Group(),shirt=mat(color),skin=mat(0xe8b99a),pants=mat(0x27313a);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.58,3,7),shirt);torso.position.y=1.02;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.21,10,8),skin);head.position.y=1.65;g.add(head);
+ const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.35,3,6),skin);armL.position.set(-.34,1.08,0);g.add(armL);
+ const armR=armL.clone();armR.position.x=.34;g.add(armR);
+ const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.35,3,6),pants);legL.position.set(-.14,.4,0);g.add(legL);
+ const legR=legL.clone();legR.position.x=.14;g.add(legR);
+ g.position.set(x,terrainY(x,z),z);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);world.push(g);
+ return {mesh:g,x,z,vx:(Math.random()-.5)*1.5,vz:-2.8-Math.random()*1.5,r:.48,index,stun:0,phase:Math.random()*6};
+}
+function spawnRivals(stage){
+ rivals=[];
+ if(stage==='golf')return;
+ const colors=stage==='snow'?[0x286ca5,0xc34a3e,0x5a8c48,0x8b5ca8]:stage==='watermelon'?[0x2d75b7,0xe3a33b,0xd65b4e]:[0x315f9c,0xd44e42,0xe2b93e,0x48834c];
+ for(let i=0;i<Math.min(4,colors.length);i++){
+  rivals.push(createRival((i%2?1:-1)*(2.8+Math.floor(i/2)*1.2),7+i*3,colors[i],i));
+ }
+}
+function updateRivals(h){
+ for(const r of rivals){
+  r.phase+=h*9;
+  const targetX=ballBody.x+(r.index%2?1.8:-1.8);
+  const targetZ=ballBody.z+7+(r.index%3)*2;
+  const dx=targetX-r.x,dz=targetZ-r.z,len=Math.hypot(dx,dz)||1;
+  if(r.stun>0)r.stun=Math.max(0,r.stun-h);
+  else{
+   r.vx+=(dx/len*5-r.vx*1.7)*h;
+   r.vz+=(dz/len*5-r.vz*1.7)*h;
+  }
+  r.x+=r.vx*h;r.z+=r.vz*h;r.x=Math.max(-8,Math.min(8,r.x));
+  r.mesh.position.set(r.x,terrainY(r.x,r.z)+(r.stun>0?Math.max(0,Math.sin(r.phase*2))*.18:0),r.z);
+  r.mesh.rotation.y=Math.atan2(r.vx,-r.vz);
+  r.mesh.rotation.z=r.stun>0?Math.sin(r.phase*2)*.35:0;
+  if(!((state.stage==='cheese'&&state.role==='escape'))){
+   const px=r.x-playerBody.x,pz=r.z-playerBody.z,d=Math.hypot(px,pz),min=r.r+.5;
+   if(d<min&&d>.001){
+    const nx=px/d,nz=pz/d,impulse=Math.max(1.5,4-d);
+    r.x+=nx*(min-d)*.55;r.z+=nz*(min-d)*.55;
+    playerBody.x-=nx*(min-d)*.45;playerBody.z-=nz*(min-d)*.45;
+    r.vx+=nx*impulse*.65;r.vz+=nz*impulse*.65;
+    playerBody.vx-=nx*impulse*.5;playerBody.vz-=nz*impulse*.5;
+    playerBody.fallen=Math.max(playerBody.fallen||0,.9);activateRagdoll();r.stun=.5;
+    say('参加者と激突！');
+   }
+  }
+ }
+ // Rival-to-rival impacts transfer momentum and spread the crowd.
+ for(let i=0;i<rivals.length;i++)for(let j=i+1;j<rivals.length;j++){
+  const a=rivals[i],b=rivals[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),min=a.r+b.r;
+  if(d<min&&d>.001){const nx=dx/d,nz=dz/d,over=min-d;a.x-=nx*over*.5;a.z-=nz*over*.5;b.x+=nx*over*.5;b.z+=nz*over*.5;const rel=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rel<0){a.vx+=nx*rel*.65;a.vz+=nz*rel*.65;b.vx-=nx*rel*.65;b.vz-=nz*rel*.65;}}
+ }
+}
+
+function buildStage(stage){
+ clearWorld();
+ const config={
+ cheese:{bg:0x9bc9e6,ground:0x65a45a,track:0x83b66d,ball:0xffc928},
+ snow:{bg:0x9abbd2,ground:0xe9f5ff,track:0xc8e3f5,ball:0xf4fbff},
+ watermelon:{bg:0x8bd2ed,ground:0xe9ce8e,track:0xd8b979,ball:0x258c43},
+ golf:{bg:0x9ac9e7,ground:0x5e9b52,track:0x77ae5e,ball:0xffffff}
+ }[stage];
+ scene.background=new THREE.Color(config.bg);scene.fog=new THREE.Fog(config.bg,40,160);
+ makeTerrain(config.ground);makeTrack(config.track);
+ // course boundaries and themed scenery
+ for(let z=0;z>-150;z-=12){for(let side of [-1,1]){if(stage==='snow'){tree(side*(12+Math.random()*4),z,1.2+Math.random()*.5);}else if(stage==='watermelon'){addMesh(new THREE.CylinderGeometry(.12,.18,2,7),mats.wood,side*12,terrainY(side*12,z)+1,z);addMesh(new THREE.ConeGeometry(1.5,2.5,7),mat(0x278b50),side*12,terrainY(side*12,z)+3,z);}else{tree(side*(13+Math.random()*3),z,1+Math.random()*.7);}}}
+ if(stage==='cheese'){
+  // festival hillside, spectator rows and flags
+  for(let i=0;i<22;i++){const x=(Math.random()-.5)*19,z=-10-i*5;const c=[0x315d9a,0xd94d3f,0xf0d24c,0xf4f4ee][i%4];let group=new THREE.Group();let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.42,3,6),mat(c));torso.position.y=.72;group.add(torso);let hd=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),mat(0xe9bc9c));hd.position.y=1.15;group.add(hd);group.position.set(x,terrainY(x,z),z);scene.add(group);world.push(group);}
+  for(let i=0;i<7;i++){const z=-8-i*18;addMesh(new THREE.CylinderGeometry(.04,.04,4,6),mats.wood,-10,terrainY(-10,z)+2,z);addMesh(new THREE.BoxGeometry(.9,.55,.05),mat(i%2?0xd94d3f:0x2f67b0),-9.5,terrainY(-10,z)+3.5,z);}
+  fence(-12);
+ }else if(stage==='snow'){
+  for(let i=0;i<18;i++){const x=(Math.random()-.5)*13,z=-12-i*7;const s=.25+Math.random()*.25;addMesh(new THREE.SphereGeometry(s,10,8),mat(0xf9ffff),x,terrainY(x,z)+s,z);}
+  // snow forts
+  for(let side of [-1,1])for(let i=0;i<3;i++)addMesh(new THREE.BoxGeometry(2.4,1.2,.8),mat(0xd5e9f5),side*7,terrainY(side*7,-22-i*26)+.6,-22-i*26);
+ }else if(stage==='watermelon'){
+  for(let i=0;i<8;i++){const x=(Math.random()-.5)*13,z=-15-i*15;addMesh(new THREE.ConeGeometry(.65,2.3,8),mat(0xf6e4c5),x,terrainY(x,z)+1.15,z);addMesh(new THREE.CylinderGeometry(.08,.08,1.7,8),mats.wood,x,terrainY(x,z)+.85,z);}
+  // beach umbrellas
+  for(let i=0;i<6;i++){const x=i%2?9:-9,z=-18-Math.floor(i/2)*35;addMesh(new THREE.CylinderGeometry(.06,.06,2.3,8),mats.wood,x,terrainY(x,z)+1.15,z);addMesh(new THREE.ConeGeometry(1.4,.55,10),mat(i%2?0xe94f43:0x3c83c8),x,terrainY(x,z)+2.4,z);}
+ }else{
+  // golf fairway hazards, no pursuer
+  for(let i=0;i<12;i++){const x=(Math.random()-.5)*13,z=-14-i*10;rock(x,z,.5+Math.random()*.5);}
+  for(let i=0;i<5;i++){const x=(i%2?6:-6),z=-26-i*25;addMesh(new THREE.CylinderGeometry(1.4,1.4,.12,20),mat(0x3c91c8),x,terrainY(x,z)+.04,z);obstacles.push({x,z,r:1.4,kind:'water'});}
+  for(let z=-20;z>-150;z-=35){addMesh(new THREE.CylinderGeometry(.06,.06,2.2,8),mats.white,0,terrainY(0,z)+1.1,z);addMesh(new THREE.ConeGeometry(.45,.35,8),mats.red,0,terrainY(0,z)+2.35,z);}
+ }
+ ball=createBall(stage);runner=stage==='golf'?null:createRunner();spawnRivals(stage);
+ ballBody={x:0,z:2,vx:0,vz:-4.2,y:stage==='golf'?.38:.72,vy:0,spin:0};
+ playerBody={x:stage==='golf'?0:-1.7,z:4,vx:0,vz:0,y:0,vy:0,fallen:0};
+ camera.position.set(0,5,11);camera.lookAt(0,0,-4);
+}
+function say(text){if(!state.sound)return;const msg=document.getElementById('message');msg.innerHTML=text+'<span>実況</span>';msg.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>msg.style.display='none',1700);}
+function endGame(win=false){state.ended=true;state.running=false;const msg=document.getElementById('message');msg.innerHTML=(win?'ゴール！':'ゲームオーバー')+'<span>メニューからもう一度挑戦できるよ</span>';msg.style.display='block';}
+function startGame(){
+ state.stage=document.getElementById('stage').value;state.role=document.getElementById('role').value;state.elapsed=0;state.dist=0;state.ended=false;state.paused=false;
+ buildStage(state.stage);state.running=true;document.getElementById('overlay').style.display='none';document.getElementById('message').style.display='none';document.getElementById('pause').textContent='一時停止';
+ document.getElementById('roleField').style.display=state.stage==='cheese'?'block':'none';
+ say(({cheese:'さあ、チーズ転がし祭りの始まりだ！',snow:'雪玉が転がり始めた！追いかけよう！',watermelon:'スイカが砂浜を転がっていく！',golf:'フェアウェイを進め！障害物に注意！'})[state.stage]);
+}
+function setInputFromPointer(e){const r=document.getElementById('joystick').getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max;}document.getElementById('stick').style.transform=`translate(${dx}px,${dy}px)`;input.x=dx/max;input.z=dy/max;}
+const joy=document.getElementById('joystick');
+joy.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);setInputFromPointer(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setInputFromPointer(e);});
+function resetJoy(){joyPointer=null;input.x=0;input.z=0;document.getElementById('stick').style.transform='';}
+joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button'))return;if(e.clientX<innerWidth*.48&&movePointer===null){movePointer=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);lastLook={x:e.clientX,y:e.clientY};}else if(lookPointer===null){lookPointer=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);lastLook={x:e.clientX,y:e.clientY};}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===movePointer){let dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;input.x=Math.max(-1,Math.min(1,dx/35));input.z=Math.max(-1,Math.min(1,dy/35));lastLook={x:e.clientX,y:e.clientY};}else if(e.pointerId===lookPointer){input.camX+=(e.clientX-lastLook.x)*.004;input.camY=Math.max(-.18,Math.min(.5,input.camY+(e.clientY-lastLook.y)*.003));lastLook={x:e.clientX,y:e.clientY};}});
+function releasePointer(e){if(e.pointerId===movePointer){movePointer=null;input.x=0;input.z=0;}if(e.pointerId===lookPointer)lookPointer=null;}
+renderer.domElement.addEventListener('pointerup',releasePointer);renderer.domElement.addEventListener('pointercancel',releasePointer);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){input.jump=true;e.preventDefault();}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')input.jump=false;});
+document.getElementById('jump').addEventListener('pointerdown',e=>{input.jump=true;e.preventDefault();});document.getElementById('jump').addEventListener('pointerup',()=>input.jump=false);document.getElementById('jump').addEventListener('pointercancel',()=>input.jump=false);
+document.getElementById('sound').onclick=()=>{state.sound=!state.sound;document.getElementById('sound').textContent='音声 '+(state.sound?'ON':'OFF');};
+document.getElementById('pause').onclick=()=>{if(!state.running&&!state.paused)return;state.paused=!state.paused;document.getElementById('pause').textContent=state.paused?'再開':'一時停止';};
+document.getElementById('menuBtn').onclick=()=>{state.running=false;state.paused=false;document.getElementById('overlay').style.display='flex';document.getElementById('message').style.display='none';};
+document.getElementById('start').onclick=startGame;
+document.getElementById('stage').onchange=()=>{document.getElementById('roleField').style.display=document.getElementById('stage').value==='cheese'?'block':'none';};
+document.getElementById('control').onchange=e=>{document.getElementById('hint').textContent=e.target.value==='keys'?'WASD／矢印キー：移動 ／ マウスドラッグ：視点':'画面左側をドラッグ：移動 ／ 右側をドラッグ：視点';};
+function activateRagdoll(){
+ if(!runner||runner.userData.ragdoll)return;
+ const u=runner.userData;u.ragdoll=true;u.ragTime=0;
+ const kick=new THREE.Vector3(playerBody.vx*.22,1.4,playerBody.vz*.16);
+ u.nodes.forEach((n,i)=>{
+  n.old=n.p.clone();
+  n.old.add(new THREE.Vector3((Math.random()-.5)*.12,0,(Math.random()-.5)*.12));
+  n.p.add(kick.clone().multiplyScalar(.08+(i%3)*.025));
+ });
+}
+function stepRagdoll(dt){
+ if(!runner||!runner.userData.ragdoll)return;
+ const u=runner.userData,n=u.nodes;
+ u.ragTime+=dt;
+ for(const node of n){
+  const cur=node.p.clone(),vel=node.p.clone().sub(node.old).multiplyScalar(.985);
+  node.p.add(vel);node.p.y-=9.81*dt*dt;node.old.copy(cur);
+  const wx=playerBody.x+node.p.x,wz=playerBody.z+node.p.z;
+  const floor=terrainY(wx,wz)-runner.position.y+node.r;
+  if(node.p.y<floor){node.p.y=floor;node.old.y=Math.max(node.old.y,node.p.y);node.old.x+=(Math.random()-.5)*.006;node.old.z+=(Math.random()-.5)*.006;}
+ }
+ for(let iter=0;iter<5;iter++){
+  for(const [a,b,len] of u.links){
+   const A=n[a],B=n[b],d=B.p.clone().sub(A.p),dist=d.length()||.0001,err=(dist-len)/dist*.5;
+   d.multiplyScalar(err);A.p.add(d);B.p.sub(d);
+  }
+ }
+ if(u.ragTime>1.5){
+  // Slowly recover after the tumble.
+  const blend=Math.min(1,dt*.8);
+  const stand=[[0,.78,0],[0,1.18,0],[0,1.72,0],[-.42,1.1,0],[-.5,.82,0],[.42,1.1,0],[.5,.82,0],[-.18,.42,0],[-.18,.08,.08],[.18,.42,0],[.18,.08,.08]];
+  n.forEach((node,i)=>{const target=new THREE.Vector3(...stand[i]);node.p.lerp(target,blend);});
+  if(n.every((node,i)=>node.p.distanceTo(new THREE.Vector3(...stand[i]))<.12)){u.ragdoll=false;u.nodes.forEach(node=>node.old=node.p.clone());}
+ }
+ renderRunnerRig(runner);
+}
+
+function update(dt){
+ if(!state.running||state.paused)return;
+ state.elapsed+=dt;
+ const stage=state.stage,escape=stage==='cheese'&&state.role==='escape';
+ let ix=input.x,iz=input.z;
+ if(keys.a||keys.arrowleft)ix=-1;if(keys.d||keys.arrowright)ix=1;if(keys.w||keys.arrowup)iz=-1;if(keys.s||keys.arrowdown)iz=1;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const slopeX=(x,z)=>(terrainY(x+.08,z)-terrainY(x-.08,z))/.16;
+ const slopeZ=(x,z)=>(terrainY(x,z+.08)-terrainY(x,z-.08))/.16;
+ const gravity=9.81;
+ const ballRadius=stage==='golf'?.36:stage==='cheese'?.75:stage==='snow'?.68:.72;
+ const controlled=escape||stage==='golf';
+ // Fixed-size substeps make collisions and rolling less dependent on frame rate.
+ const steps=Math.max(1,Math.ceil(dt/.012));
+ const h=dt/steps;
+ for(let step=0;step<steps;step++){
+  // The rolling object accelerates naturally down the slope.
+  const sx=slopeX(ballBody.x,ballBody.z),sz=slopeZ(ballBody.x,ballBody.z);
+  const slopeAccelX=-gravity*sx/(1+sx*sx+sz*sz);
+  const slopeAccelZ=-gravity*sz/(1+sx*sx+sz*sz);
+  if(controlled){
+   ballBody.vx+=(slopeAccelX+ix*12)*h;
+   ballBody.vz+=(slopeAccelZ-iz*12)*h;
+  }else{
+   ballBody.vx+=slopeAccelX*h;
+   ballBody.vz+=slopeAccelZ*h;
+  }
+  const rollingDrag=stage==='snow'?.42:stage==='watermelon'?.24:stage==='golf'?.12:.3;
+  const speed=Math.hypot(ballBody.vx,ballBody.vz);
+  const drag=Math.min(speed,rollingDrag*h);
+  if(speed>1e-5){ballBody.vx-=ballBody.vx/speed*drag;ballBody.vz-=ballBody.vz/speed*drag;}
+  ballBody.vx*=Math.pow(.998,h*60);ballBody.vz*=Math.pow(.998,h*60);
+  ballBody.x+=ballBody.vx*h;ballBody.z+=ballBody.vz*h;
+  if(ballBody.x < -8+ballRadius){ballBody.x=-8+ballRadius;ballBody.vx=Math.abs(ballBody.vx)*.42;}
+  if(ballBody.x > 8-ballRadius){ballBody.x=8-ballRadius;ballBody.vx=-Math.abs(ballBody.vx)*.42;}
+  // Obstacles apply an impulse; golf's rule is immediate failure on contact.
+  for(const o of obstacles){
+   const dx=ballBody.x-o.x,dz=ballBody.z-o.z,dist=Math.hypot(dx,dz),minDist=ballRadius+o.r*.72;
+   if(dist<minDist){
+    if(stage==='golf'){endGame(false);say('障害物に接触！');break;}
+    const nx=dist>.001?dx/dist:1,nz=dist>.001?dz/dist:0;
+    ballBody.x=o.x+nx*minDist;ballBody.z=o.z+nz*minDist;
+    const vn=ballBody.vx*nx+ballBody.vz*nz;
+    if(vn<0){const restitution=stage==='snow'?.38:.52;ballBody.vx-=(1+restitution)*vn*nx;ballBody.vz-=(1+restitution)*vn*nz;}
+    ballBody.vx+=nx*.5;ballBody.vz+=nz*.5;
+   }
+  }
+  if(state.ended)break;
+  if(!escape&&stage!=='golf')updateRivals(h);
+  // Player has acceleration, inertia, ground friction, jump arc and obstacle knockback.
+  if(!escape&&stage!=='golf'){
+   const runAccel=22, maxSpeed=7.4;
+   playerBody.vx+=(ix*runAccel-playerBody.vx*2.8)*h;
+   playerBody.vz+=((-5.1-iz*runAccel*.72)-playerBody.vz*2.2)*h;
+   const horizontal=Math.hypot(playerBody.vx,playerBody.vz);
+   if(horizontal>maxSpeed){playerBody.vx*=maxSpeed/horizontal;playerBody.vz*=maxSpeed/horizontal;}
+   playerBody.x+=playerBody.vx*h;playerBody.z+=playerBody.vz*h;
+   playerBody.x=clamp(playerBody.x,-8.5,8.5);
+   if(input.jump&&playerBody.y<=.015&&!playerBody.fallen)playerBody.vy=6.4;
+   playerBody.vy-=gravity*h;
+   playerBody.y=Math.max(0,(playerBody.y||0)+playerBody.vy*h);
+   if(playerBody.y===0)playerBody.vy=0;
+   for(const o of obstacles){
+    const dx=playerBody.x-o.x,dz=playerBody.z-o.z,dist=Math.hypot(dx,dz),minDist=o.r*.72+.45;
+    if(dist<minDist){
+     const nx=dist>.001?dx/dist:1,nz=dist>.001?dz/dist:0;
+     playerBody.x=o.x+nx*minDist;playerBody.z=o.z+nz*minDist;
+     const vn=playerBody.vx*nx+playerBody.vz*nz;
+     if(vn<0){playerBody.vx-=(1.35)*vn*nx;playerBody.vz-=(1.35)*vn*nz;}
+     playerBody.fallen=1.6;playerBody.vy=Math.max(playerBody.vy,2.0);activateRagdoll();
+     say('うわっ！転んだ！');
+    }
+   }
+   if(playerBody.fallen>0)playerBody.fallen=Math.max(0,playerBody.fallen-h);
+   runner.position.set(playerBody.x,terrainY(playerBody.x,playerBody.z)+playerBody.y,playerBody.z);
+   runner.rotation.y=Math.atan2(playerBody.vx,-playerBody.vz);
+   if(runner.userData.ragdoll){stepRagdoll(h);}
+   else{poseRunner(runner,state.elapsed*11,false);renderRunnerRig(runner);}
+   const gap=Math.hypot(ballBody.x-playerBody.x,ballBody.z-playerBody.z);
+   if(gap>20){say('離されているぞ！急げ！');playerBody.z=ballBody.z+13;}
+   if(gap<1.2)endGame(true);
+  }
+ }
+ // Ground contact and rolling rotation.
+ const ground=terrainY(ballBody.x,ballBody.z);
+ ballBody.y=ground+ballRadius;
+ ball.position.set(ballBody.x,ballBody.y,ballBody.z);
+ const rollSpeed=Math.hypot(ballBody.vx,ballBody.vz);
+ const axis=new THREE.Vector3(ballBody.vz,0,-ballBody.vx);
+ if(axis.lengthSq()>.0001){axis.normalize();ball.quaternion.setFromAxisAngle(axis,rollSpeed*dt/ballRadius);}
+ if(escape){
+  playerBody.x+=(ballBody.x-playerBody.x)*.14;playerBody.z+=(ballBody.z-playerBody.z)*.14;
+  if(runner)runner.position.set(playerBody.x,terrainY(playerBody.x,playerBody.z),playerBody.z);
+ }
+ if(stage==='golf'&&ballBody.z<-145)endGame(true);
+ if(ballBody.z<-145||(!escape&&playerBody.z<-145))endGame(true);
+ state.dist=Math.max(0,Math.floor(Math.abs(ballBody.z)));
+ const target=escape||stage==='golf'?ball.position:runner.position;
+ const desired=new THREE.Vector3(target.x+Math.sin(input.camX)*9,target.y+5.2+input.camY*7,target.z+10+Math.cos(input.camX)*3);
+ camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+.8,target.z-5);
+ document.getElementById('stats').textContent=`${({cheese:'チーズ転がし祭り',snow:'雪玉',watermelon:'スイカ',golf:'ゴルフボール'})[stage]}　｜　進行 ${Math.min(100,Math.floor(state.dist/1.45))}%　｜　速度 ${rollSpeed.toFixed(1)}　｜　参加者 ${rivals.length}人`;
+}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.035,(t-lastTime)/1000||0);lastTime=t;update(dt);renderer.render(scene,camera);}
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+document.getElementById('roleField').style.display='block';
+
+} else {
+/* オフライン用：外部ライブラリ不要の2Dプレイモード */
+const root=document.getElementById('game');
+const canvas=document.createElement('canvas');
+canvas.style.cssText='width:100%;height:100%;display:block;touch-action:none';
+root.appendChild(canvas);
+const ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1,active=false,paused=false,ended=false;
+let stage='cheese',role='chase',progress=0,ballX=0,playerX=0,ballSpeed=1.7,playerSpeed=0,tilt=0,score=0;
+let obstacles=[],rivals=[],last=0,jump=0,knock=0,frame=0;
+const keys={};
+function resize(){
+ dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener('resize',resize);resize();
+function reset(){
+ progress=0;ballX=0;playerX=0;ballSpeed=1.7;playerSpeed=0;score=0;jump=0;knock=0;ended=false;frame=0;
+ obstacles=Array.from({length:18},(_,i)=>({x:(Math.random()-.5)*1.5,z:18+i*13,r:.12+Math.random()*.08,kind:stage==='golf'?'tree':(i%3===0?'rock':'bump')}));
+ rivals=stage==='golf'||role==='escape'?[]:[-.55,.5,-.2,.7].map((x,i)=>({x,z:4+i*3.5,phase:i*2}));
+}
+function roundRect(x,y,w,h,r,color){
+ ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+}
+function drawBall(x,y,r){
+ const color=stage==='cheese'?'#f5c94b':stage==='snow'?'#f6fbff':stage==='watermelon'?'#2eaa58':'#dedede';
+ ctx.save();ctx.shadowColor='#193b4b66';ctx.shadowBlur=14;ctx.shadowOffsetY=7;
+ const g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.08,x,y,r);
+ g.addColorStop(0,'#ffffff');g.addColorStop(.28,color);g.addColorStop(1,stage==='watermelon'?'#16723d':'#a77b34');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+ if(stage==='watermelon'){ctx.strokeStyle='#176b3d';ctx.lineWidth=3;for(let a=-1;a<=1;a++) {ctx.beginPath();ctx.ellipse(x+a*r*.38,y,r*.13,r*.86,a*.28,0,Math.PI*2);ctx.stroke();}}
+ if(stage==='cheese'){ctx.fillStyle='#d89d27';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x+Math.sin(i*4)*r*.48,y+Math.cos(i*7)*r*.45,r*.09,0,Math.PI*2);ctx.fill();}}
+}
+function drawHuman(x,y,s,color='#287fc0',fall=false){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#243d50';
+ ctx.beginPath();ctx.ellipse(0,7,9,5,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle=color;ctx.lineWidth=7;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(fall?12:0,12);ctx.stroke();
+ ctx.strokeStyle='#f0bd91';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(-11,7);ctx.moveTo(0,-2);ctx.lineTo(11,6);ctx.stroke();
+ ctx.fillStyle='#f0bd91';ctx.beginPath();ctx.arc(0,-18,7,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+function draw(){
+ const sky=stage==='snow'?'#ccecff':stage==='watermelon'?'#6ed5ed':stage==='golf'?'#9bd6a0':'#91d7ed';
+ const ground=stage==='snow'?'#effaff':stage==='watermelon'?'#f1d58d':stage==='golf'?'#5ea65e':'#74b85f';
+ const horizon=H*.31;
+ const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,sky);grad.addColorStop(.34,sky);grad.addColorStop(.35,ground);grad.addColorStop(1,ground);
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // scenery and distant horizon
+ ctx.fillStyle=stage==='watermelon'?'#4ab7cf':stage==='snow'?'#d8efff':stage==='golf'?'#3d8b4b':'#5b9e54';
+ ctx.beginPath();ctx.moveTo(0,horizon+15);for(let x=0;x<=W;x+=30)ctx.lineTo(x,horizon+Math.sin(x*.012+frame*.002)*18+Math.cos(x*.025)*7);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ // course perspective
+ ctx.fillStyle=stage==='watermelon'?'#e9c77f':stage==='snow'?'#e5f3ff':stage==='golf'?'#78b96d':'#a3c978';
+ ctx.beginPath();ctx.moveTo(W*.46,horizon);ctx.lineTo(W*.54,horizon);ctx.lineTo(W*.94,H);ctx.lineTo(W*.06,H);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#ffffff55';ctx.lineWidth=3;ctx.setLineDash([18,18]);ctx.beginPath();ctx.moveTo(W*.5,horizon);ctx.lineTo(W*.5,H);ctx.stroke();ctx.setLineDash([]);
+ // decorative flags
+ if(stage==='golf'){for(let i=0;i<3;i++){let x=W*(.22+i*.28),y=horizon+40+i*18;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-35);ctx.stroke();ctx.fillStyle='#e84f4f';ctx.beginPath();ctx.moveTo(x,y-35);ctx.lineTo(x+18,y-29);ctx.lineTo(x,y-23);ctx.fill();}}
+ // obstacles projected by depth
+ for(const o of obstacles){
+  let z=o.z-progress;if(z<0||z>34)continue;
+  let t=1-z/34, y=horizon+t*(H-horizon), x=W*(.5+(o.x-ballX*.55)*(.18+t*.8)), r=(8+30*t)*o.r*5;
+  ctx.fillStyle=o.kind==='tree'?'#247441':o.kind==='rock'?'#68777a':'#9a855b';
+  ctx.beginPath();ctx.ellipse(x,y,r*1.2,r*.65,0,0,Math.PI*2);ctx.fill();
+  if(o.kind==='tree'){ctx.fillStyle='#236d3e';ctx.beginPath();ctx.arc(x,y-r*.7,r*.85,0,Math.PI*2);ctx.fill();}
+ }
+ // rivals
+ for(const r of rivals){let z=r.z-progress;if(z<0||z>12)continue;let t=1-z/12,x=W*(.5+(r.x-ballX*.3)*(.3+t*.6)),y=horizon+t*(H-horizon*.7);drawHuman(x,y,0.55+t*.5,stage==='snow'?'#398acb':'#e66c54');}
+ const bx=W*(.5+ballX*.36),by=H*.47+Math.min(1,progress/170)*H*.04;
+ if(role==='escape'&&stage==='cheese'){drawBall(bx,by,Math.max(19,Math.min(38,W*.055)));drawHuman(W*.5,H*.78,.9,'#287fc0');}
+ else {drawBall(bx,by,Math.max(18,Math.min(35,W*.05)));drawHuman(W*(.5+playerX*.36),H*.79-jump,1,stage==='snow'?'#398acb':'#287fc0',knock>0);}
+ // HUD overlay
+ roundRect(12,12,Math.min(220,W-24),48,13,'#103b55cc');
+ ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(({cheese:'🧀 チーズ転がし',snow:'❄️ 雪玉チェイス',watermelon:'🍉 スイカチェイス',golf:'⛳ ゴルフチャレンジ'})[stage],24,32);
+ ctx.font='12px system-ui';ctx.fillText('進行 '+Math.min(100,Math.floor(progress/1.7))+'%',24,50);
+ if(paused||ended){
+  ctx.fillStyle='#08283dcc';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='900 32px system-ui';ctx.fillText(ended?(score?'ゴール！':'ゲームオーバー'):'一時停止',W/2,H/2-8);
+  ctx.font='15px system-ui';ctx.fillText(ended?'メニューからもう一度遊べるよ':'一時停止中',W/2,H/2+25);ctx.textAlign='left';
+ }
+}
+function finish(win){
+ if(ended)return;ended=true;score=win?1:0;
+ const m=document.getElementById('message');m.style.display='block';m.innerHTML=win?'ゴール！<span>おめでとう！</span>':'ゲームオーバー<span>メニューから再挑戦してね</span>';
+}
+function tick(t){
+ requestAnimationFrame(tick);let dt=Math.min(.04,(t-last)/1000||0);last=t;frame++;
+ if(active&&!paused&&!ended){
+  let ix=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+  if(touchX!==null)ix=touchX;
+  if(role==='escape'&&stage==='cheese'){ballX+=ix*dt*1.1;ballX=Math.max(-1,Math.min(1,ballX));}
+  else {playerX+=ix*dt*1.55;playerX=Math.max(-1,Math.min(1,playerX));}
+  if(keys.Space||keys.ArrowUp||keys.w)jump=Math.min(28,jump+dt*100);else jump=Math.max(0,jump-dt*120);
+  progress+=ballSpeed*dt*3.5;ballSpeed=Math.min(5.5,ballSpeed+dt*.08);
+  if(knock>0)knock-=dt;
+  for(const o of obstacles){let z=o.z-progress;if(z<1.2&&z>0){let dx=Math.abs((role==='escape'?ballX:playerX)-o.x);if(dx<o.r+.12){if(stage==='golf'){finish(false);break;}knock=1.1;playerX=Math.max(-1,Math.min(1,playerX+(playerX<o.x?-.22:.22)));o.z+=10;}}}
+  for(const r of rivals){r.z-=dt*2.3;if(r.z<0)r.z=13+Math.random()*8;let gap=Math.abs(playerX-r.x);if(gap<.18&&r.z-progress<4){knock=.55;playerX+=(playerX<r.x?-.12:.12);}}
+  if(progress>170)finish(true);
+ }
+ draw();
+}
+let touchX=null;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touchX=(e.clientX/W-.5)*2;});
+canvas.addEventListener('pointermove',e=>{if(e.buttons||e.pressure>0)touchX=(e.clientX/W-.5)*2;});
+canvas.addEventListener('pointerup',()=>{touchX=null;});
+addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.key]=false;});
+document.getElementById('start').addEventListener('click',()=>{
+ stage=document.getElementById('stage').value;role=document.getElementById('role').value;
+ document.getElementById('overlay').style.display='none';document.getElementById('hud').style.display='none';
+ document.getElementById('message').style.display='none';reset();active=true;paused=false;last=performance.now();
+});
+document.getElementById('stage').addEventListener('change',e=>{document.querySelector('.hero-ball').textContent=({cheese:'🧀',snow:'❄️',watermelon:'🍉',golf:'⛳'})[e.target.value];document.getElementById('roleField').style.display=e.target.value==='cheese'?'block':'none';});
+document.getElementById('menuBtn').addEventListener('click',()=>{active=false;document.getElementById('overlay').style.display='flex';});
+document.getElementById('pause').addEventListener('click',()=>{paused=!paused;});
+document.getElementById('jump').addEventListener('click',()=>{jump=70;});
+document.getElementById('sound').style.display='none';
+document.getElementById('pause').style.display='none';
+document.getElementById('menuBtn').style.display='none';
+document.getElementById('hint').textContent='画面を左右にスライド：移動 ／ PC：A・D または ← → で移動、スペースでジャンプ';
+document.getElementById('control').value='touch';
+document.getElementById('roleField').style.display='block';
+requestAnimationFrame(tick);
+}
+
+</script>
+</body>
+</html>
